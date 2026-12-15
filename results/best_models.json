@@ -1,0 +1,5 @@
+{
+  "regression": "svm",
+  "classification": "svm",
+  "classification_above_chance": false
+}
