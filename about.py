@@ -163,8 +163,7 @@ def render():
     # --- people
     ui.section("", "My lecturer", "Guidance and supervision")
     _people(SUPERVISORS)
-    ui.section("", "Dietitians who helped", "Thank you to the dietitians who generously contributed their time, professional knowledge and valuable feedback to the evaluation of this application.", 
-               "Your insights and suggestions have helped improve the system and ensure that its dietary recommendations are presented in a more meaningful and practical way.")
+    ui.section("", "Dietitians who helped", "Thank you to the dietitians who generously contributed their time, professional knowledge and valuable feedback to the evaluation of this application. Your insights and suggestions have helped improve the system and ensure that its dietary recommendations are presented in a more meaningful and practical way.")
     _people(DIETITIANS)
 
     st.write("")
