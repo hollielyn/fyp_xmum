@@ -39,16 +39,16 @@ SUPERVISORS = [
 # dietitians
 DIETITIANS = [
     dict(name="Ms. Teong Lee Fang", role="Clinical Dietitian · Selayang Hospital, Selangor", photo="dietitian1",
-         note="Thank you for your valuable guidance in assessing my dataset, refining the project direction, and advising me on suitable machine learning approaches. Your insights and support during the early development stages have been greatly appreciated."),
+         note=" "),
          
     dict(name="Alisa Lau", role="Dietitian & Research Officer · Ministry of Defence, Brunei Darussalam", photo="dietitian2",
-         note="I sincerely appreciate your time and willingness to share your knowledge of nutrition and dietary practices. Your professional insights have helped broaden my understanding and contributed to the development of this system."),
+         note=" "),
          
     dict(name="Lee Xin Ci", role="Dietitian · Columbia Asia Hospital, Petaling Jaya", photo="dietitian3",
-         note="Thank you for generously sharing your professional knowledge and insights into dietetics during our interview. Your expertise has provided valuable input and helped strengthen the dietary foundation of this project."),
+         note=" "),
          
     dict(name="Chin Yi Ying", role="Lecturer · Universiti Sultan Zainal Abidin (UniSZA)", photo="dietitian4",
-         note="Thank you for generously agreeing to contribute your time and professional expertise towards the independent evaluation of this system. Your willingness to support this project is sincerely appreciated"),
+         note=" "),
 ]
 
 # ------------------------------------------------------------------ 5. references (shown at the bottom of the page)
@@ -163,7 +163,8 @@ def render():
     # --- people
     ui.section("", "My lecturer", "Guidance and supervision")
     _people(SUPERVISORS)
-    ui.section("", "Dietitians who helped", "Expert input on portions, food values and advice")
+    ui.section("", "Dietitians who helped", "Thank you to the dietitians who generously contributed their time, professional knowledge and valuable feedback to the evaluation of this application.", 
+               "Your insights and suggestions have helped improve the system and ensure that its dietary recommendations are presented in a more meaningful and practical way.")
     _people(DIETITIANS)
 
     st.write("")
