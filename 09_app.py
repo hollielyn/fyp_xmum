@@ -784,5 +784,5 @@ def _md_to_html(text):
 # ------------------------------------------------------------------ navigation
 pg = st.navigation([st.Page(planner, title="My Plan", icon="🥗", default=True),
                     st.Page(food_guide.render, title="Food Guide", icon="🍚", url_path="food-guide"),
-                    st.Page(about.render, title="A Litte About This Project", icon="👋", url_path="about")])
+                    st.Page(about.render, title="A Little About This Project", icon="👋", url_path="about")])
 pg.run()
