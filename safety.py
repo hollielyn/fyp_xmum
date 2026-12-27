@@ -1,17 +1,3 @@
-"""safety.py -- safety check on the AI model's recommendations (used by the app 09 and the audit script 10).
-
-The AI is allowed to recommend less than the RNI-based target. It is only flagged when its answer becomes
-unhealthy or unsafe. An unsafe value is corrected as little as possible: it is moved just up (or down) to the limit
-it broke, so the corrected value is still the AI's suggestion, made safe. Each nutrient gets a level: "ok", "caution" or "unsafe", the reasons, and a safe value.
-
-Limits used (please confirm them with your dietitians; they are easy to edit here):
-- Energy floor 1,200 kcal (women) / 1,500 kcal (men) when reducing (MOH Malaysia low-calorie diet levels).
-- Weight-loss pace: a cut of 500-750 kcal/day is advised; > 1,000 kcal/day below usual intake is flagged.
-- Underweight users must not be told to eat less than they need to keep their weight steady.
-- Protein: FAO/WHO/UNU (2007) safe level of intake for adults, 0.83 g per kg body weight per day.
-- Carbohydrate: 130 g/day minimum (IOM RDA, glucose needed by the brain).
-- Fat: 15 % of energy minimum (FAO/WHO 2010); above 35 % of energy flagged.
-"""
 import diet_rules as R
 
 SAFE_PROTEIN_G_PER_KG = 0.83
@@ -21,7 +7,7 @@ MAX_DAILY_CUT = 1000
 MACRO_MISMATCH = 0.20          # macros' energy vs calorie estimate differ by more than 20 %
 
 LEVELS = ("ok", "caution", "unsafe")
-BADGE = {"ok": "✅ OK", "caution": "⚠️ Caution", "unsafe": "⛔ Unsafe"}
+BADGE = {"ok": "✅ OK", "caution": "⚠️ Caution", "unsafe": "⛔ Not recommended"}
 
 
 def _worse(a, b):
@@ -29,12 +15,7 @@ def _worse(a, b):
 
 
 def check_ai(ai, rni, intake, weight_kg):
-    """
-    ai     = {"kcal":..., "protein":..., "carbs":..., "fat":...}  AI model recommendation
-    rni    = diet_rules.rni_targets(...)                          guideline targets (with _goal, _floor, _maintenance)
-    intake = {"kcal":..., "protein":..., "carbs":..., "fat":...}  what the user ate
-    -> {key: dict(level, reasons, safe_value)}, overall level
-    """
+    
     goal, floor = rni["_goal"], rni["_floor"]
     out = {k: dict(level="ok", reasons=[], safe_value=ai[k]) for k in ("kcal", "protein", "carbs", "fat")}
 
