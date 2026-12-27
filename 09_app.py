@@ -594,13 +594,13 @@ def show_results(res):
                "The trained AI model gives its own recommendation. Every number is checked against safety limits before it is shown.")
     banner = {"ok": "✅ The AI model's suggestion passed every safety check.",
               "caution": "⚠️ Parts of the AI model's suggestion need care. See the notes under each number.",
-              "not recommended": "⛔ Part of the AI model's suggestion is not recommended for you. Do not follow the crossed-out number; "
+              "unsafe": "⛔ Part of the AI model's suggestion is not recommended for you. Do not follow the crossed-out number; "
                         "a safe value is shown instead."}[overall]
     st.markdown(f'<div class="banner {overall}">{banner}</div>', unsafe_allow_html=True)
     g = st.columns(4)
     for col, (key, lbl, _, unit) in zip(g, NUTRIENTS):
         f = flags[key]
-        if f["level"] == "not recommended":
+        if f["level"] == "unsafe":
             val = (f'<div class="v strike">{model_rec[key]:,.0f} {unit}</div>'
                    f'<div class="v">{f["safe_value"]:,.0f} {unit}</div><div class="muted">safe value</div>')
         else:
@@ -703,7 +703,7 @@ def show_results(res):
     # ---------------------------------------------------------- D. bottom line
     ui.section("E", "Bottom line", f"Your single most important change for your current stage ({res['my_label'].lower()} BMI).")
     bl = R.bottom_line(prios, res["my_label"], habit)
-    unsafe = [R.NUTRIENT_WORD[k] for k, f in flags.items() if f["level"] == "not recommended"]
+    unsafe = [R.NUTRIENT_WORD[k] for k, f in flags.items() if f["level"] == "unsafe"]
     if unsafe:
         bl += ("\n\n**About the AI model:** its suggestion for " + " and ".join(unsafe) + " was not recommended for you, so it was "
                "replaced with a better value. Follow the guideline-based advice above.")
@@ -784,5 +784,5 @@ def _md_to_html(text):
 # ------------------------------------------------------------------ navigation
 pg = st.navigation([st.Page(planner, title="My Plan", icon="🥗", default=True),
                     st.Page(food_guide.render, title="Food Guide", icon="🍚", url_path="food-guide"),
-                    st.Page(about.render, title="A Litte About This Project", icon="👋", url_path="about")])
+                    st.Page(about.render, title="A Little About This Project", icon="👋", url_path="about")])
 pg.run()
