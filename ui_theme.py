@@ -1,4 +1,4 @@
-"""ui_theme.py -- look & feel: palette, CSS, and small HTML components."""
+
 import html
 
 import streamlit as st
@@ -215,11 +215,11 @@ def bmi_panel(bmi):
         unsafe_allow_html=True)
 
 
-SAFE_BADGE = {"ok": "✅ OK", "caution": "⚠️ Caution", "unsafe": "⛔ Unsafe"}
+SAFE_BADGE = {"ok": "✅ OK", "caution": "⚠️ Caution", "unsafe": "⛔ Not recommended"}
 
 
 def _chip(kind, amount, unit, what):
-    """what = the nutrient's name, so the chip always says WHICH intake to change."""
+ 
     if kind == "ok":
         return f'<span class="chip ok">✓ {html.escape(what.capitalize())}: no change needed</span>'
     if kind == "add":
@@ -228,8 +228,7 @@ def _chip(kind, amount, unit, what):
 
 
 def compare_table(rows, top_key=None):
-    """rows: dict(key, label, unit, intake, model, rni, lo, hi). RNI target = main recommendation; AI model = reference.
-    top_key = the nutrient to change first; its row is highlighted."""
+    
     body = []
     for r in rows:
         what = R.NUTRIENT_WORD[r["key"]]
