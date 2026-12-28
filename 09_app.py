@@ -532,7 +532,8 @@ def show_results(res):
     st.caption("Results reflect your answers the last time you pressed **Get my recommendation**.")
     for n in res["notes"]:
         st.warning(n)
-    if top:
+    low = next((p for p in prios if p.get("note") == "very_low"), None)   # very low calories always come first
+    if top and not low:
         word = R.NUTRIENT_WORD[top["key"]]
         unit = R.NUTRIENT_UNIT[top["key"]]
         stage = R.bmi_stage(res["my_label"])
@@ -561,8 +562,7 @@ def show_results(res):
         well = R.strengths_sentence(prios)
         if well:
             st.markdown(f'<div class="banner ok" style="margin-top:12px">👏 {html_escape(well)}</div>', unsafe_allow_html=True)
-    elif any(p.get("note") == "very_low" for p in prios):
-        low = next(p for p in prios if p.get("note") == "very_low")
+    elif low:
         st.markdown(f'<div class="prio"><div class="k">Your result · {html_escape(res["my_label"])} BMI</div>'
                     f'<div class="h">Check your calories: {low["intake"]:,.0f} kcal is very low</div>'
                     f'<div>{html_escape(R.change_sentence(low))}</div></div>', unsafe_allow_html=True)
@@ -697,7 +697,8 @@ def show_results(res):
                 st.pyplot(ch.contrib_chart(l_names, l_vals, f"LIME: what mattered locally for {lbl.lower()}",
                                            xlabel=f"Local weight ({unit})"), clear_figure=True)
             text = R.build_explanation(key, t[key], rni, model_rec[key], res["my_label"], habit,
-                                       _ranked(s_names, s_vals), _ranked(l_names, l_vals), unit, shap_base=base)
+                                       _ranked(s_names, s_vals), _ranked(l_names, l_vals), unit, shap_base=base,
+                                       kcal_intake=t["kcal"])
             st.markdown(f'<div class="card mauve">{_md_to_html(text)}</div>', unsafe_allow_html=True)
 
     # ---------------------------------------------------------- D. bottom line
