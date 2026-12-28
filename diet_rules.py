@@ -67,6 +67,7 @@ RNI_PCT = dict(carbs=(50, 65), protein=(10, 20), fat=(25, 30))
 DEFAULT_SPLIT = dict(carbs=57.5, protein=15.0, fat=27.5)
 UNDERWEIGHT_SPLIT = dict(carbs=52.5, protein=20.0, fat=27.5)
 KCAL_PER_G = dict(carbs=4, protein=4, fat=9)
+FAT_MIN_PCT = 20   # below 20 % of energy, fat is flagged even while losing weight (dietitian feedback: 20-35 % of energy)
 
 
 def rni_targets(sex, age, weight_kg, activity, my_band_idx):
@@ -344,11 +345,14 @@ def _state(intake, lo, hi):
     return "below" if intake < lo else "above" if intake > hi else "within"
 
 
-def assess(key, intake, rni):
+def assess(key, intake, rni, kcal_intake=None):
     """Where one intake stands AND what to do about it, respecting the weight goal:
     - losing weight: being below the calorie / carbohydrate / fat range is NOT a reason to eat more
       (only very low calories, under the safe floor, is flagged);
-    - gaining weight: being above the calorie / protein range is fine."""
+      but if calories are under the safe floor, carbohydrate and fat are NOT called fine (note 'low_check'),
+      and fat under FAT_MIN_PCT % of the energy target is always flagged (note 'fat_low');
+    - gaining weight: being above the calorie / protein range is fine.
+    kcal_intake: the user's calorie intake, needed for the 'low_check' note (optional)."""
     r, goal = rni[key], rni.get("_goal", "maintain")
     st_ = _state(intake, r["lo"], r["hi"])
     gap = r["lo"] - intake if st_ == "below" else intake - r["hi"] if st_ == "above" else 0.0
@@ -357,6 +361,14 @@ def assess(key, intake, rni):
     if goal == "lose" and st_ == "below" and key in ("kcal", "carbs", "fat"):
         direction, gap = "ok", 0.0
         note = "very_low" if key == "kcal" and intake < rni["_floor"] else "low_ok"
+        if note == "low_ok" and kcal_intake is not None and kcal_intake < rni["_floor"]:
+            note = "low_check"          # calories are already under the safe minimum: don't say "keep to this amount"
+        if key == "fat":
+            fat_min = rni["kcal"]["target"] * FAT_MIN_PCT / 100.0 / KCAL_PER_G["fat"]
+            if intake < fat_min:        # very low fat: needed for hormones and fat-soluble vitamins
+                gap = fat_min - intake
+                return dict(key=key, state=st_, intake=intake, target=fat_min, lo=fat_min, hi=r["hi"], gap=gap,
+                            change=gap, direction="add", note="fat_low")
     if goal == "gain" and st_ == "above" and key in ("kcal", "protein"):
         direction, gap, note = "ok", 0.0, "high_ok"
     change = abs(r["target"] - intake) if direction != "ok" else 0.0
@@ -486,7 +498,7 @@ def priorities(totals, rni, bmi_label_my):
     w = STAGE_WEIGHT[bmi_stage(bmi_label_my)]
     out = []
     for k in ("kcal", "protein", "carbs", "fat"):
-        a = assess(k, totals[k], rni)
+        a = assess(k, totals[k], rni, kcal_intake=totals["kcal"])
         a["score"] = a["gap"] / a["target"] * w.get(k, 1.0)
         out.append(a)
     return sorted(out, key=lambda d: -d["score"])
@@ -498,7 +510,16 @@ def change_sentence(p, habit="Regular"):
     word, key = NUTRIENT_WORD[p["key"]], p["key"]
     if p.get("note") == "very_low":
         return (f"Your recorded calories ({p['intake']:,.0f} kcal) are below the safe minimum for weight loss. Don't cut "
-                "further. A 24-hour recall often misses snacks, drinks and cooking oil, so check nothing was left out.")
+                "further. A 24-hour recall often misses snacks, drinks and cooking oil, so check nothing was left out. "
+                "If your recall is correct, eating this little is not recommended: please speak to a dietitian or doctor.")
+    if p.get("note") == "low_check":
+        return (f"Your {word} {_is(key)} below the weight-loss range. Because your calories are also below the safe "
+                "minimum, don't cut it any further. Check your recall first.")
+    if p.get("note") == "fat_low":
+        return (f"Your fat ({p['intake']:,.0f} g) is very low, under {FAT_MIN_PCT} % of your energy target. Some fat is "
+                "needed for hormones and to absorb vitamins A, D, E and K, even while losing weight. Add about "
+                f"{p['gap']:,.0f} g a day ({food_equivalent('fat', p['gap'], habit)} more), ideally from fish, nuts "
+                "or a little cooking oil.")
     if p.get("note") == "low_ok":
         return (f"Your {word} {_is(key)} already below the weight-loss range, so there is no need to eat more. "
                 "Keep to about this amount.")
@@ -523,6 +544,8 @@ def status_text(p):
     """Short status under each nutrient name in section A."""
     unit = NUTRIENT_UNIT[p["key"]]
     return {"very_low": "below the safe minimum",
+            "low_check": "below range (check your recall)",
+            "fat_low": "very low (add some healthy fat)",
             "low_ok": "below range (fine while losing weight)",
             "high_ok": "above range (fine while gaining weight)"}.get(
         p.get("note"), "within range ✓" if p["direction"] == "ok" else f"{p['state']} range by {p['gap']:,.0f} {unit}")
@@ -540,7 +563,8 @@ def _sign(v, unit):
     return f"{'+' if v > 0 else '−'}{abs(v):,.0f} {unit}".strip()
 
 
-def build_explanation(key, intake, rni, model_rec, bmi_label_my, habit, shap_top, lime_top, unit, shap_base=None):
+def build_explanation(key, intake, rni, model_rec, bmi_label_my, habit, shap_top, lime_top, unit, shap_base=None,
+                      kcal_intake=None):
     """
     Plain-language explanation for ONE nutrient. Every sentence names the nutrient.
     shap_top / lime_top: [(label, value), ...] sorted by importance, labels like 'Your calorie intake (1,288 kcal)'.
@@ -548,7 +572,7 @@ def build_explanation(key, intake, rni, model_rec, bmi_label_my, habit, shap_top
     """
     word = NUTRIENT_WORD[key]
     r = rni[key]
-    p = assess(key, intake, rni)
+    p = assess(key, intake, rni, kcal_intake=kcal_intake)
     st_ = p["state"]
     raw_gap = r["lo"] - intake if st_ == "below" else intake - r["hi"] if st_ == "above" else 0.0
     gap_txt = (f" by about **{raw_gap:,.0f} {unit}**" if st_ != "within" else "")
@@ -623,7 +647,7 @@ def _join(words):
 
 def strengths(prios):
     """Nutrients the user is already doing well on (inside the range, or fine for their goal)."""
-    return [NUTRIENT_WORD[p["key"]] for p in prios if p["direction"] == "ok" and p.get("note") != "very_low"]
+    return [NUTRIENT_WORD[p["key"]] for p in prios if p["direction"] == "ok" and p.get("note") not in ("very_low", "low_check")]
 
 
 def strengths_sentence(prios):
@@ -660,8 +684,12 @@ def bottom_line(prios, bmi_label_my, habit="Regular"):
     why = STAGE_WHY[stage].format(label=bmi_label_my.lower())
     off = [p for p in prios if p["direction"] != "ok"]
     low = next((p for p in prios if p.get("note") == "very_low"), None)
-    if low and not off:
-        return "**Check your calories first.** " + change_sentence(low) + " " + why
+    if low:                                          # very low calories always come first
+        txt = "**Check your calories first.** " + change_sentence(low)
+        if off:
+            txt += ("\n\n**After that:** once your recall is confirmed, look at your "
+                    + ", then ".join(NUTRIENT_WORD[q["key"]] for q in off) + ".")
+        return txt
     if not off:
         head, body = praise(prios, bmi_label_my)
         return (f"**{head}** {body}\n\n**To keep it up:** " + " ".join(KEEP_UP_TIPS))
